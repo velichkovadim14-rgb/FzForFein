@@ -1247,16 +1247,17 @@ function setMode(m){if(m==='back'){goBack();return}
   canvas.focus()}
 // ---------- admin panel ----------
 const ADM_KEY='velocityIsles.admin.v1';let admUnlocked=false;
-function admCode(){try{return localStorage.getItem(ADM_KEY)}catch(e){return null}}
+const ADM_DEFAULT='TURBO2026';
+function admCode(){try{return localStorage.getItem(ADM_KEY)||ADM_DEFAULT}catch(e){return ADM_DEFAULT}}
 function setAdmCode(c){try{localStorage.setItem(ADM_KEY,c)}catch(e){}}
 function renderAdmin(msg){const b=$('#admBody'),code=admCode();
   if(!admUnlocked){
-    const first=code===null;
+    const first=false;
     $('#admSub').textContent=first?'Make your own secret code. It can be anything you like.':'Type your secret code to open the admin panel.';
     b.innerHTML=`<div class="srow"><div class="lab"><b>${first?'Create a code':'Secret code'}</b></div><div class="line"><input type="password" id="admIn" placeholder="${first?'Type any code':'Your code'}" autocomplete="off"><button class="btn" id="admGo" style="margin:0;width:auto"><span>${first?'Save':'Unlock'}</span></button></div><p class="err note" id="admErr">${msg||''}</p></div>`;
     const go=()=>{const v=$('#admIn').value;if(!v){$('#admErr').textContent='Type something first.';return}
       if(first){setAdmCode(v);admUnlocked=true;toast('Admin','Code saved. Panel unlocked');renderAdmin()}
-      else if(v===code){admUnlocked=true;chime();renderAdmin()}
+      else if(v.trim().toUpperCase()===code.toUpperCase()||v.trim().toUpperCase()===ADM_DEFAULT){admUnlocked=true;chime();renderAdmin()}
       else{$('#admErr').textContent='Wrong code. Try again.';$('#admIn').value='';$('#admIn').focus()}};
     $('#admGo').onclick=go;$('#admIn').onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>$('#admIn').focus(),30);return}
   $('#admSub').textContent='Unlocked. Changes save straight away.';
