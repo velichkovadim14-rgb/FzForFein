@@ -9,6 +9,7 @@ An open-world 3D driving game that runs in the browser. Open `index.html` to pla
 - **One huge 4 km × 4 km island**: a coastal ring highway, mountain passes, a downtown grid, suburbs, forests and beaches
 - **Minimap and full island map** with click-to-fast-travel
 - **Full customisation**: paint colour and finish, window tint, 5 rim styles, rim and caliper colours, spoilers, aero kit, ride height and underglow
+- **Tuning presets**: Normal, Drift, Racing, Rally, Drag and Off-road setups, plus sliders for drivetrain, gearing, front/rear grip, steering angle, stability assist, downforce, tyre type and suspension
 - **Performance upgrades** (engine, turbo, tyres, weight, brakes) that change the physics
 - **Physics**: tyre slip, weight transfer, drivetrain traction (FWD/RWD/AWD), downforce, power-based top speed and drag, plus a stability assist
 - Engine and tyre sounds, 4 camera views, traffic, gamepad and touch controls, and progress saved in your browser
