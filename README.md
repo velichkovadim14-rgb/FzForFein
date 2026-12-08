@@ -10,6 +10,7 @@ An open-world 3D driving game that runs in the browser. Open `index.html` to pla
 - **Minimap and full island map** with click-to-fast-travel
 - **Full customisation**: paint colour and finish, window tint, 5 rim styles, rim and caliper colours, spoilers, aero kit, ride height and underglow
 - **Tuning presets**: Normal, Drift, Racing, Rally, Drag and Off-road setups, plus sliders for drivetrain, gearing, front/rear grip, steering angle, stability assist, downforce, tyre type and suspension
+- **Sell cars** in the garage for 60% of what you paid, plus half of what you spent on upgrades
 - **Performance upgrades** (engine, turbo, tyres, weight, brakes) that change the physics
 - **Physics**: tyre slip, weight transfer, drivetrain traction (FWD/RWD/AWD), downforce, power-based top speed and drag, plus a stability assist
 - Engine and tyre sounds, 4 camera views, traffic, gamepad and touch controls, and progress saved in your browser

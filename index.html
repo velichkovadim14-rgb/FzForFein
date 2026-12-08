@@ -97,6 +97,9 @@ input[type=range]{width:100%;accent-color:var(--acc);height:30px}
 .tpre button.on{border-color:var(--acc);background:rgba(255,59,92,.15)}
 .tsl{padding:6px 0}.tsl .lab b{font:700 16px 'Saira Condensed'}.tsl input{width:100%}
 .tsl .ends{display:flex;justify-content:space-between;color:var(--mut);font-size:12px}
+.sellrow{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.sell{padding:6px 12px;border:1px solid var(--line);font:700 15px 'Saira Condensed';min-height:36px}
+.sell.arm{background:#e0a100;border-color:#e0a100;color:#111}
 .up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .up .pips{display:flex;gap:4px;margin-top:4px}
 .up .pips i{width:22px;height:6px;background:rgba(255,255,255,.15)}
@@ -1329,12 +1332,20 @@ function renderShop(){const fl=['All','D','C','B','A','S1','S2','X'];
   const bb=$('#buyBtn');if(bb)bb.onclick=()=>{if(save.money<c.price)return;save.money-=c.price;save.owned[c.id]=defCustom(c);save.current=c.id;persist();toast('Purchased!',c.brand+' '+c.model+' added to your garage');chime();renderShop();setShowcase(c.id)};
   const sb=$('#selBtn');if(sb)sb.onclick=()=>{save.current=c.id;persist();renderShop()};
   const tb=$('#tuneBtn');if(tb)tb.onclick=()=>{save.current=c.id;setMode('garage')}}
+function sellValue(c,cu){let up=0;for(const k in cu.up)for(let l=0;l<cu.up[k];l++)up+=upCost(c,l);return Math.round((c.price*.6+up*.5)/100)*100}
+let sellArm=null;
+function sellCar(id){const ids=Object.keys(save.owned);if(ids.length<2||!save.owned[id])return;const c=CAR[id],v=sellValue(c,save.owned[id]);
+  delete save.owned[id];addMoney(v);save.earned-=v;if(save.current===id)save.current=save.owned.pico?'pico':Object.keys(save.owned)[0];
+  garSel=save.current;sellArm=null;persist();if(prevMode==='pause')loadPlayerCar();setShowcase(garSel);chime();toast('Car sold',c.brand+' '+c.model+' sold for '+fmt(v));renderGarage()}
 function upCost(c,lvl){return Math.round(Math.max(2500,c.price*.07)*(lvl+1)/100)*100}
 function renderGarage(){const ids=Object.keys(save.owned);
   $('#garSub').textContent=ids.length+' cars · '+fmt(save.money);
   $('#garList').innerHTML=ids.map(id=>{const c=CAR[id],p=carParams(c,save.owned[id]);return`<button class="row ${id===garSel?'sel':''}" data-id="${id}">${badge(p)}<span class="nm">${c.brand} ${c.model}<small>${id===save.current?'Driving now':TYPE_NAME[c.body]}</small></span><span class="pr">${Math.round(p.hp)} hp</span></button>`}).join('');
   const c=CAR[garSel],cu=save.owned[garSel],p=carParams(c,cu);
-  $('#garInfo').innerHTML=`<div class="brand">${c.brand.toUpperCase()}</div><h2 class="cond" style="font-size:30px">${c.model}</h2><div style="display:flex;gap:12px;align-items:center;margin-top:8px">${badge(p)}<span class="meta" style="margin:0">${Math.round(p.hp)} hp · ${Math.round(p.m)} kg · ${Math.round(p.top*3.6)} km/h</span></div>`;
+  $('#garInfo').innerHTML=`<div class="brand">${c.brand.toUpperCase()}</div><h2 class="cond" style="font-size:30px">${c.model}</h2><div style="display:flex;gap:12px;align-items:center;margin-top:8px">${badge(p)}<span class="meta" style="margin:0">${Math.round(p.hp)} hp · ${Math.round(p.m)} kg · ${Math.round(p.top*3.6)} km/h</span></div>
+   <div class="sellrow">${ids.length<2?`<span class="note">You can't sell your only car.</span>`:sellArm===garSel?`<button class="sell arm" id="sellBtn">Tap again to sell for ${fmt(sellValue(c,cu))}</button><button class="sell" id="sellNo">Cancel</button>`:`<button class="sell" id="sellBtn">Sell for ${fmt(sellValue(c,cu))}</button><span class="note">Bought for ${c.price?fmt(c.price):'free'}</span>`}</div>`;
+  if($('#sellBtn'))$('#sellBtn').onclick=()=>{if(sellArm===garSel)sellCar(garSel);else{sellArm=garSel;renderGarage()}};
+  if($('#sellNo'))$('#sellNo').onclick=()=>{sellArm=null;renderGarage()};
   $$('#garTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===garTab));
   const sw=(arr,cur,key)=>`<div class="sw">${arr.map(x=>`<button data-k="${key}" data-v="${x||''}" style="background:${x||'repeating-linear-gradient(45deg,#333 0 6px,#555 6px 12px)'}" class="${(x||null)===(cur||null)?'on':''}" aria-label="${x||'off'}"></button>`).join('')}${key==='paint'||key==='rimColor'?`<input type="color" data-k="${key}" value="${cur}" aria-label="custom colour">`:''}</div>`;
   const opts=(arr,cur,key)=>`<div class="opts">${arr.map((x,i)=>`<button data-k="${key}" data-v="${typeof x==='string'&&key==='finish'?x:i}" class="${(key==='finish'?x===cur:i===cur)?'on':''}">${key==='finish'?x[0].toUpperCase()+x.slice(1):x}</button>`).join('')}</div>`;
