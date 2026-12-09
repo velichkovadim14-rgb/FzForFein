@@ -15,6 +15,8 @@ An open-world 3D driving game that runs in the browser. Open `index.html` to pla
 - **Get out and walk** (F): walk, jump and get back in your car
 - **People** walk around the island and town. Hit them and they tumble over and get back up, cartoon style with no blood
 - **Admin money multiplier**: multiply everything you earn by any number
+- **Races**: 7 races (Downtown Circuit, Coast Sprint, Mountain Pass, Eastway Dash, Westway Run, Island Ring, Runway Drag) against AI rivals, with gates, countdown, positions, lap times, best times and prize money
+- **Online world**: press Go online and everyone online drives on the same island and sees each other live (works on the GitHub Pages version; uses PeerJS, no server needed)
 - **Performance upgrades** (engine, turbo, tyres, weight, brakes) that change the physics
 - **Physics**: tyre slip, weight transfer, drivetrain traction (FWD/RWD/AWD), downforce, power-based top speed and drag, plus a stability assist
 - Engine and tyre sounds, 4 camera views, traffic, gamepad and touch controls, and progress saved in your browser
