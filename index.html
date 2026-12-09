@@ -1108,11 +1108,13 @@ function spotsTick(dt){const sp=Math.hypot(P.vx,P.vz);let gas=null,drift=null;fo
   const hp=homePrompt();if(hp)pr=hp;
   const dq=spots.find(q=>q.type==='dealer'&&inRect(q,ME.x,ME.z,2))||null;if(dq!==dealerHere){dealerHere=dq;buildTouch()}
   if(dq&&!hp)pr='Velo Motors dealership<span>'+(touchOn()?'Tap SHOP':'Press E')+' to buy cars · garage space '+carCount()+'/'+garageCap()+'</span>';
-  {const cu=save.owned[save.current];if((atGas||atHome)&&cu&&cu.dmg>0&&settings.damage&&!F.on){if(sp<1.5){const rate=Math.max(1500,CAR[save.current].price*.03),dd=Math.min(.45*dt,cu.dmg,save.money/rate);cu.dmg-=dd;save.money-=dd*rate;P.repair=(P.repair||0)+dd*rate;if(cu.dmg<1e-4)cu.dmg=0;applyDmg();pr=dd>0?'Repairing… '+Math.round((1-cu.dmg)*100)+'%<span>Fixing dents and engine damage</span>':'Not enough money to repair'}else if(!pr.startsWith('Ref')&&!pr.startsWith('Char'))pr='Stop here to repair your car<span>Damage '+Math.round(cu.dmg*100)+'%</span>'}
+  {const cu=save.owned[save.current];if(atHome&&cu&&cu.dmg>0&&settings.damage&&!F.on){if(sp<1.5){const rate=Math.max(1500,CAR[save.current].price*.03),dd=Math.min(.45*dt,cu.dmg,save.money/rate);cu.dmg-=dd;save.money-=dd*rate;P.repair=(P.repair||0)+dd*rate;if(cu.dmg<1e-4)cu.dmg=0;applyDmg();pr=dd>0?'Repairing… '+Math.round((1-cu.dmg)*100)+'%<span>Your garage is fixing the dents and engine</span>':'Not enough money to repair'}else if(!pr.startsWith('Ref')&&!pr.startsWith('Char'))pr='Stop here to repair your car<span>Damage '+Math.round(cu.dmg*100)+'%</span>'}
     else if(P.repair>1){toast('Repaired','Good as new · '+fmt(P.repair));P.repair=0}}
   if(F.on&&!hp&&!dq)pr=Math.hypot(F.x-P.x,F.z-P.z)<4.5?(touchOn()?'Tap ENTER':'Press F')+' to get in your car':'';
   if(settings.fuel&&save.fuel<=0&&!atGas&&!F.on&&!race){if(sp<3&&!TOW){P.nfT=(P.nfT||0)+dt;if(P.nfT>2.5){P.nfT=0;callTow()}}else P.nfT=0;
-    pr=TOW?(TOW.st==='come'||TOW.st==='near'?'Tow truck on the way · '+Math.round(Math.hypot(TOW.x-P.x,TOW.z-P.z))+' m<span>Sit tight! It will take you to a gas station ($500)</span>':'Hooking up your car…'):'Out of fuel!<span>Roll to a stop and a tow truck will come to you · '+(touchOn()?'Tap RST':'Press R')+' to call it now</span>'}
+    pr=TOW?(TOW.st==='come'||TOW.st==='near'?'Tow truck on the way · '+Math.round(Math.hypot(TOW.x-P.x,TOW.z-P.z))+' m<span>'+(TOW.home?'It will take you to your garage ($500)':'Sit tight! It will take you to a gas station ($500)')+'</span>':'Hooking up your car…'):'Out of fuel!<span>Roll to a stop and a tow truck will come to you · '+(touchOn()?'Tap RST':'Press R')+' to call it now</span>'}
+  if(P.dmg>=.999&&!atHome&&!F.on&&!race&&!(settings.fuel&&save.fuel<=0)){if(sp<3&&!TOW){P.wrT=(P.wrT||0)+dt;if(P.wrT>3){P.wrT=0;callTow(true)}}else P.wrT=0;
+    pr=TOW?(TOW.st==='come'||TOW.st==='near'?'Tow truck on the way · '+Math.round(Math.hypot(TOW.x-P.x,TOW.z-P.z))+' m<span>It will take your wrecked car to your garage ($500)</span>':'Hooking up your car…'):'Car wrecked! It won\'t drive<span>A tow truck will take it to your garage · '+(touchOn()?'Tap RST':'Press R')+' to call it now</span>'}
   const el=$('#prompt');if(el._t!==pr){el._t=pr;el.innerHTML=pr;el.style.display=pr?'block':'none'}
   // fuel use
   if(settings.fuel){const c=((P.thr||0)*(.03+pc.hp/1000*.06)+(sp>.5?.002:0))/60*dt;save.fuel=Math.max(0,save.fuel-c);
@@ -1120,7 +1122,7 @@ function spotsTick(dt){const sp=Math.hypot(P.vx,P.vz);let gas=null,drift=null;fo
   // ramp jumps
   if(P.landEvt){const e=P.landEvt;P.landEvt=null;if(e.r&&e.d>8){const v=Math.round(e.d*45),k=e.r.id,best=save.jumps[k]||0;addMoney(v);if(e.d>best)save.jumps[k]=Math.round(e.d);toast('Stunt jump · '+Math.round(e.d)+' m','+'+fmt(v)+(e.d>best&&best?' · new best!':''));chime()}}
 }
-function resetPressed(){if(race&&race.state==='go'){raceReset();return}if(race)return;if(F.on){toggleFoot(true);toast('Back in the car','You were taken back to your car');return}if(settings.fuel&&save.fuel<=.001){if(!TOW)callTow()}else{respawn(P.x,P.z,'Reset to road');chainBust()}}
+function resetPressed(){if(race&&race.state==='go'){raceReset();return}if(race)return;if(F.on){toggleFoot(true);toast('Back in the car','You were taken back to your car');return}if(settings.fuel&&save.fuel<=.001){if(!TOW)callTow()}else if(P.dmg>=.999&&!atHome){if(!TOW)callTow(true)}else{respawn(P.x,P.z,'Reset to road');chainBust()}}
 function tow(){const g=spots.filter(q=>q.type==='gas').sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z))[0];if(!g){respawn(P.x,P.z);return}
   const fee=Math.min(500,save.money);save.money-=fee;const[x,z]=WP(g,4,0);P.x=x;P.z=z;P.h=Math.atan2(g.tx,g.tz);P.vx=P.vz=P.w=P.vy=0;P.y=P.gPrev=hAt(x,z);P.air=false;camYaw=P.h;camSnap=true;save.fuel=Math.max(save.fuel,.08);chainBust();
   toast('Tow truck','Dropped at '+g.name+' · '+fmt(fee)+'. Stop under the canopy to refuel')}
@@ -1336,7 +1338,7 @@ function physStep(dt){
   if(hb)P.hbT=.8;else P.hbT=Math.max(0,(P.hbT||0)-dt);const assist=P.hbT>0||!settings.assist?.15:p.assist;Nf=Math.max(Nf,.15*m*GRAV);Nr=Math.max(Nr,.15*m*GRAV);
   const trac=p.drive==='AWD'?muF*Nf+muR*Nr:p.drive==='RWD'?muR*Nr:muF*Nf;
   let Fx=0;
-  const noFuel=settings.fuel&&save.fuel<=0;
+  const noFuel=(settings.fuel&&save.fuel<=0)||P.dmg>=.999;
   if(thr>0){if(vf<-1)Fx+=p.brake*thr;else if(!noFuel&&!(p.gear<0&&vf>p.top))Fx+=Math.min(trac*1.08,p.Pw*(1-.45*P.dmg)*gearMul(p,vf)/Math.max(Math.abs(vf),3))*thr}
   if(brk>0){if(vf>1)Fx-=Math.min(p.brake,mu*m*GRAV*1.05)*brk;else if(vf>-14&&!noFuel)Fx-=Math.min(trac*.6,p.Pw*.4/Math.max(Math.abs(vf),3))*brk}
   if(!thr&&!brk&&Math.abs(vf)>.5)Fx-=Math.sign(vf)*m*GRAV*.04*ground;
@@ -1532,18 +1534,21 @@ function makeTowTruck(){const g=new THREE.Group(),M=(c,o)=>new THREE.MeshStandar
   const wg=new THREE.CylinderGeometry(.55,.55,.42,16);wg.rotateZ(Math.PI/2);for(const z of[3.2,-1.6,-2.8])for(const sx of[-1.08,1.08])add(wg,tire,sx,.55,z);
   add(box(1.7,.16,.36),dark,0,2.98,2.3);g.lA=add(box(.7,.2,.32),M('#ff8a00',{emissive:col('#ff8a00'),emissiveIntensity:2}),-.45,3.12,2.3);g.lB=add(box(.7,.2,.32),M('#ff8a00',{emissive:col('#ff8a00'),emissiveIntensity:2}),.45,3.12,2.3);
   return g}
-function callTow(){if(TOW||race)return;if(F.on)toggleFoot(true);let best=null,bd=1e18;for(const a of allPts){const d=(a.p.x-P.x)**2+(a.p.z-P.z)**2;if(d<bd){bd=d;best=a}}if(!best)return;
+function towHome(){const mine=spots.filter(q=>q.type==='house'&&save.houses.includes(q.house.id)).sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z));const q=mine[0];if(!q){tow();return}
+  const fee=Math.min(500,save.money);save.money-=fee;const[x,z]=WP(q,0,-q.hw+4);P.x=x;P.z=z;P.h=Math.atan2(-q.nx,-q.nz);P.vx=P.vz=P.w=P.vy=0;P.y=P.gPrev=groundAt(x,z);P.air=false;camYaw=P.h;camSnap=true;chainBust();
+  toast('Tow truck','Dropped at '+q.house.n+' · '+fmt(fee)+'. Stay still here to repair your car')}
+function callTow(home){if(TOW||race)return;if(F.on)toggleFoot(true);let best=null,bd=1e18;for(const a of allPts){const d=(a.p.x-P.x)**2+(a.p.z-P.z)**2;if(d<bd){bd=d;best=a}}if(!best)return;
   const r=best.r,tgt=best.i*r.ds,tot=roadAt(r,0).total;let dir=1;if(!r.closed&&tgt-170<0)dir=-1;const s=r.closed?tgt-170*dir:clamp(tgt-170*dir,0,tot);
-  const m=makeTowTruck();scene.add(m);TOW={st:'come',r,s,tgt,dir,m,t:0,x:0,z:0,h:0};towRoad();m.position.set(TOW.x,groundAt(TOW.x,TOW.z),TOW.z);P.nfT=0;
-  toast('Tow truck called','It is driving to you now · $500 to tow you to a gas station')}
+  const m=makeTowTruck();scene.add(m);TOW={st:'come',r,s,tgt,dir,m,t:0,x:0,z:0,h:0,home:!!home};towRoad();m.position.set(TOW.x,groundAt(TOW.x,TOW.z),TOW.z);P.nfT=0;
+  toast('Tow truck called','It is driving to you now · $500 to tow you to '+(home?'your garage':'a gas station'))}
 function towRoad(){const T=TOW,a=roadAt(T.r,T.s),fx=a.tx*T.dir,fz=a.tz*T.dir;T.x=a.x+fz*2.4;T.z=a.z-fx*2.4;T.h=Math.atan2(fx,fz)}
 function towTick(dt){if(!TOW)return;const T=TOW,m=T.m;T.t+=dt;const bl=Math.sin(T.t*14)>0;m.lA.material.emissiveIntensity=bl?3:.15;m.lB.material.emissiveIntensity=bl?.15:3;
   if(T.st!=='leave'){P.vx*=.9;P.vz*=.9;P.w*=.9}
   if(T.st==='come'){T.s+=T.dir*24*dt;towRoad();if((T.s-T.tgt)*T.dir>-16||T.t>14){T.st='near';T.t=0}}
   else if(T.st==='near'){const fx=Math.sin(P.h),fz=Math.cos(P.h),gx=P.x+fx*7.4,gz=P.z+fz*7.4,dx=gx-T.x,dz=gz-T.z,d=Math.hypot(dx,dz);
     if(d>.8&&T.t<20){const v=Math.min(11,d*1.4+1.5);T.x+=dx/d*Math.min(d,v*dt);T.z+=dz/d*Math.min(d,v*dt);const th=d<5?P.h:Math.atan2(dx,dz);let dh=th-T.h;dh=Math.atan2(Math.sin(dh),Math.cos(dh));T.h+=dh*Math.min(1,dt*3.5)}
-    else{T.x=gx;T.z=gz;T.h=P.h;T.st='hook';T.t=0;thud(.3);chime();toast('Hooked up!','Towing you to the nearest gas station…')}}
-  else if(T.st==='hook'){P.vx=P.vz=P.w=0;if(T.t>1.6&&!T.fading){T.fading=true;fade(()=>{tow();const fx=Math.sin(P.h),fz=Math.cos(P.h);T.x=P.x+fx*7.4;T.z=P.z+fz*7.4;T.h=P.h;T.st='leave';T.t=0})}}
+    else{T.x=gx;T.z=gz;T.h=P.h;T.st='hook';T.t=0;thud(.3);chime();toast('Hooked up!',T.home?'Towing you to your garage…':'Towing you to the nearest gas station…')}}
+  else if(T.st==='hook'){P.vx=P.vz=P.w=0;if(T.t>1.6&&!T.fading){T.fading=true;fade(()=>{T.home?towHome():tow();const fx=Math.sin(P.h),fz=Math.cos(P.h);T.x=P.x+fx*7.4;T.z=P.z+fz*7.4;T.h=P.h;T.st='leave';T.t=0})}}
   else if(T.st==='leave'){if(T.t>2.5){const v=Math.min(14,(T.t-2.5)*5);T.x+=Math.sin(T.h)*v*dt;T.z+=Math.cos(T.h)*v*dt}if(T.t>9){scene.remove(m);disposeObj(m);TOW=null;return}}
   m.position.set(T.x,groundAt(T.x,T.z),T.z);m.rotation.y=T.h}
 
@@ -1575,7 +1580,7 @@ function crash(hit,hn){if(!settings.damage||hit<5)return;const cu=save.owned[sav
   for(let i=0;i<n;i++)debris(ix,iy,iz,nx*(2+Math.random()*4)+(Math.random()-.5)*5,2+Math.random()*4,nz*(2+Math.random()*4)+(Math.random()-.5)*5,i%3&&pm_?pm_.mats.paint:null);
   sparks(ix,iy,iz,Math.min(26,Math.round(hit*1.4)));
   if(hit>11){P.w+=(Math.random()-.5)*hit*.1;if(!P.air){P.vy=Math.min(4.5,hit*.16);P.air=true;P.y+=.05}}
-  if(before<.5&&cu.dmg>=.5)toast('Heavy damage','Your car is slower now. Repair it at a gas station or your garage');else if(before<.9&&cu.dmg>=.9)toast('Car wrecked!','Get it repaired: stop at a gas station or your garage')}
+  if(before<.5&&cu.dmg>=.5)toast('Heavy damage','Your car is slower now. Drive to your garage (your shed or house, H on the map) to repair it');else if(before<.999&&cu.dmg>=.999)toast('Car wrecked!','It won\'t drive anymore. A tow truck can take it to your garage')}
 const FXL=[];let fxGeo=null,fxDark=null,fxSparkM=null,fxSmokeM=null;
 function fxInit(){if(fxGeo)return;fxGeo=box(.3,.05,.22);fxDark=new THREE.MeshStandardMaterial({color:col('#1d1f22'),roughness:.7});
   fxSparkM=new THREE.SpriteMaterial({map:getGlowTex(),color:new THREE.Color('#ffb347'),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true});
@@ -2019,7 +2024,7 @@ function sellCar(id){const ids=Object.keys(save.owned);if(ids.length<2||!save.ow
   garSel=save.current;sellArm=null;persist();if(prevMode==='pause')loadPlayerCar();setShowcase(garSel);chime();toast('Car sold',c.brand+' '+c.model+' sold for '+fmt(v));renderGarage()}
 function upCost(c,lvl){return Math.round(Math.max(2500,c.price*.07)*(lvl+1)/100)*100}
 function renderGarage(){const ids=Object.keys(save.owned);
-  $('#garSub').textContent=ids.length+' cars · '+fmt(save.money);
+  $('#garSub').textContent=ids.length+' of '+garageCap()+' garage spaces used · '+fmt(save.money);
   $('#garList').innerHTML=ids.map(id=>{const c=CAR[id],p=carParams(c,save.owned[id]);return`<button class="row ${id===garSel?'sel':''}" data-id="${id}">${badge(p)}<span class="nm">${c.brand} ${c.model}<small>${id===save.current?'Driving now':TYPE_NAME[c.body]}</small></span><span class="pr">${Math.round(p.hp)} hp</span></button>`}).join('');
   const c=CAR[garSel],cu=save.owned[garSel],p=carParams(c,cu);
   $('#garInfo').innerHTML=`<div class="brand">${c.brand.toUpperCase()}</div><h2 class="cond" style="font-size:30px">${c.model}</h2><div style="display:flex;gap:12px;align-items:center;margin-top:8px">${badge(p)}<span class="meta" style="margin:0">${Math.round(p.hp)} hp · ${Math.round(p.m)} kg · ${Math.round(p.top*3.6)} km/h</span></div>
@@ -2103,7 +2108,7 @@ function renderSettings(){
     h+=row('Speed units','',opt('units',['km/h','mph'],['kmh','mph']));
     h+=row('Steering sensitivity',Math.round(settings.steer*100)+'%',rng_('steer',.5,1.5,.05));
     h+=row('Fuel','',opt('fuel',['Off','On'],[false,true]),'When on, your tank slowly empties as you drive. Refuel at gas stations (red G on the map). Turn it off for unlimited fuel.');
-    h+=row('Crash damage','',opt('damage',['Off','On'],[false,true]),'When on, crashes dent your car, slow it down and can make it smoke. Repair at gas stations or your garage.');
+    h+=row('Crash damage','',opt('damage',['Off','On'],[false,true]),'When on, crashes dent your car, slow it down and can make it smoke. Repair it by parking at your garage (your shed or a house you own).');
     h+=row('Stability assist','',opt('assist',['Off','On'],[false,true]),'Keeps the car from spinning out. Turn it off for full, harder-to-control physics.');
     h+=row('Field of view',settings.fov+'°',rng_('fov',50,85,1));
     h+=row('Controls','',`<p class="note" style="font-size:15px;color:#cfd5dc">W/S or arrows to drive and brake · A/D to steer · Space for handbrake · C camera · M map · R reset · Esc pause. Gamepad: RT gas, LT brake, left stick steer, A handbrake.</p>`);

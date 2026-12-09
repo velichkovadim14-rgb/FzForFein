@@ -15,7 +15,7 @@ An open-world 3D driving game that runs in the browser. Open `index.html` to pla
 - **Tuning presets**: Normal, Drift, Racing, Rally, Drag and Off-road setups, plus sliders for drivetrain, gearing, front/rear grip, steering angle, stability assist, downforce, tyre type and suspension
 - **Sell cars** in the garage for 60% of what you paid, plus half of what you spent on upgrades
 - **Houses for sale**: six homes from a $250K beach shack to a $100M cliffside mansion with a 3-car garage. Your other cars park in your garages and you start at your best house
-- **Crash damage**: big hits dent and darken your car, throw off debris and sparks, make it slower and pull to one side, and make it smoke. Repair at gas stations or your garage (can be turned off in Settings)
+- **Crash damage**: big hits dent and darken your car, throw off debris and sparks, make it slower and pull to one side, and make it smoke. Repairs only happen at your garage (your shed or a house you own). A fully wrecked car will not drive, so a tow truck takes it home (can be turned off in Settings)
 - **Knock over lampposts**: hit one fast and it falls over, then comes back a few minutes later
 - **Tow truck**: run out of fuel and a tow truck drives to you and takes you to a gas station ($500)
 - **Jobs**: parcel delivery, taxi rides, fragile cargo and pizza rush, with timers, markers and pay
