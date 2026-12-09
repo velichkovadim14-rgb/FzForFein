@@ -437,7 +437,7 @@ const TSL=[['gear','Gearing',-1,1,.05,'Acceleration','Top speed'],['gripF','Fron
 function tuneOf(cu){if(!cu.tune)cu.tune=Object.assign({},TUNE_DEF);return cu.tune}
 function defCustom(c){return{paint:c.color,finish:'metallic',rim:c.body==='truck'||c.body==='classic'?4:c.body==='super'||c.body==='hyper'?3:0,rimColor:c.body==='classic'?'#c9ccd1':'#c9ccd1',caliper:'#d6202a',spoiler:c.body==='hyper'?3:0,kit:0,height:0,tint:.55,glow:null,up:{engine:0,turbo:0,tires:0,weight:0,brakes:0},tune:Object.assign({},TUNE_DEF)}}
 const SAVE_KEY='velocityIsles.save.v1';
-let save={money:25000,owned:{},current:'pico',collected:[],traps:{},odo:0,earned:0,fuel:1,disc:[],jumps:{},driftBest:0,mult:1,houses:[],raceBest:{},netName:'',netAuto:false};
+let save={money:25000,owned:{},current:'pico',collected:[],traps:{},odo:0,earned:0,fuel:1,disc:[],jumps:{},driftBest:0,mult:1,houses:[],raceBest:{},giftKeys:[],netName:'',netAuto:false};
 try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(s&&typeof s==='object')save=Object.assign(save,s)}catch(e){}
 if(!save.owned.pico)save.owned.pico=defCustom(CAR.pico);
 if(!save.owned[save.current])save.current='pico';
@@ -1557,17 +1557,32 @@ function fbJoin(){if(!NET.want)return;netClean();NET.mode='fb';NET.st='Connectin
   NET.fbConn=db.ref('.info/connected');NET.fbConn.on('value',sn=>{if(NET.mode!=='fb'||!NET.want)return;
     if(sn.val()){clearTimeout(to);NET.fbMe.onDisconnect().remove();NET.fbLook.onDisconnect().remove();NET.lookS='';const was=NET.on;NET.on=true;NET.st='Online · Firebase world';renderNetSoon();if(!was)toast('Online!','You joined the online world')}
     else if(NET.on){NET.st='Reconnecting…';renderNetSoon()}});
-  const onLook=sn=>{if(sn.key===NET.id)return;const v=sn.val();if(!v||typeof v!=='object')return;NET.looks.set(sn.key,v);const p=NET.players.get(sn.key);if(p&&p.lastD)netState(Object.assign({},p.lastD,{n:v.n,c:v.c,cu:v.cu}))};
+  const onLook=sn=>{if(sn.key===NET.id)return;const v=sn.val();if(!v||typeof v!=='object')return;if(v.g){const G=Array.isArray(v.g)?v.g:Object.values(v.g);for(const g of G)if(g&&Date.now()-(+g.t||0)<180000)recvGift(g)}NET.looks.set(sn.key,v);const p=NET.players.get(sn.key);if(p&&p.lastD)netState(Object.assign({},p.lastD,{n:v.n,c:v.c,cu:v.cu}))};
   base.child('looks').on('child_added',onLook,()=>{});base.child('looks').on('child_changed',onLook,()=>{});
   const onP=sn=>{if(sn.key===NET.id)return;const v=sn.val();if(!v||typeof v!=='object')return;const L=NET.looks.get(sn.key)||{};const d=Object.assign({},v,{id:sn.key,n:L.n,c:L.c,cu:L.cu});
     netState(d);const p=NET.players.get(sn.key);if(p)p.lastD=d};
   base.child('players').on('child_added',onP,e=>{console.error(e);if(!NET.on)netFail('rules')});base.child('players').on('child_changed',onP,()=>{});
   base.child('players').on('child_removed',sn=>netDrop(sn.key),()=>{})}
 function fbClean(){if(!NET.fbBase)return;try{NET.fbBase.child('players').off();NET.fbBase.child('looks').off();NET.fbConn&&NET.fbConn.off();NET.fbMe.onDisconnect().cancel();NET.fbLook.onDisconnect().cancel();NET.fbMe.remove();NET.fbLook.remove()}catch(e){}NET.fbBase=null}
-function fbSend(){const cu=save.owned[save.current],look={n:netName(),c:save.current,cu:{paint:cu.paint,finish:cu.finish,rim:cu.rim,rimColor:cu.rimColor,caliper:cu.caliper,spoiler:cu.spoiler,kit:cu.kit,height:cu.height,tint:cu.tint,glow:cu.glow}},ls=JSON.stringify(look);
+function fbSend(){const now=Date.now();NET.gifts=NET.gifts.filter(g=>now-g.t<90000);const cu=save.owned[save.current],look={g:NET.gifts.length?NET.gifts:null,n:netName(),c:save.current,cu:{paint:cu.paint,finish:cu.finish,rim:cu.rim,rimColor:cu.rimColor,caliper:cu.caliper,spoiler:cu.spoiler,kit:cu.kit,height:cu.height,tint:cu.tint,glow:cu.glow}},ls=JSON.stringify(look);
   if(ls!==NET.lookS){NET.lookS=ls;NET.fbLook.set(look).catch(()=>{})}
   NET.fbMe.set({t:Date.now(),x:+P.x.toFixed(2),z:+P.z.toFixed(2),y:+P.y.toFixed(2),h:+P.h.toFixed(3),vx:+P.vx.toFixed(2),vz:+P.vz.toFixed(2),p:+P.pitch.toFixed(3),r:+P.roll.toFixed(3),
     f:F.on?[+F.x.toFixed(2),+F.y.toFixed(2),+F.z.toFixed(2),+F.h.toFixed(2),+F.v.toFixed(2),F.down>0?1:0]:0}).catch(e=>{if(!NET.err){NET.err='rules';toast('Online problem','Firebase refused the update. Check the database rules')}})}
+/* ---------- car gifts ---------- */
+NET.gifts=[];NET.sel=null;NET.giftArm=null;
+function cleanCu(cu,c){const d=defCustom(c);try{cu=JSON.parse(JSON.stringify(cu||{}))}catch(e){cu={}}const o=Object.assign(d,cu);o.up=Object.assign({},d.up,cu.up||{});for(const k in o.up)o.up[k]=clamp(Math.round(+o.up[k]||0),0,3);if(cu.tune)o.tune=Object.assign({},TUNE_DEF,cu.tune);return o}
+function sendGift(toId,carId,admin){const p=NET.players.get(toId),c=CAR[carId];if(!p||!c||!NET.on)return;
+  if(!admin){if(!save.owned[carId]||Object.keys(save.owned).length<2)return}
+  const cu=admin?defCustom(c):save.owned[carId],g={to:toId,car:carId,cu:JSON.parse(JSON.stringify(cu)),k:NET.id+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),from:netName(),t:Date.now()};
+  if(!admin){delete save.owned[carId];if(save.current===carId){save.current=save.owned.pico?'pico':Object.keys(save.owned)[0];if(pm_)loadPlayerCar()}refreshHomes()}
+  persist();chime();toast('Car sent!',c.brand+' '+c.model+' → '+p.n);
+  if(NET.mode==='fb'){NET.gifts.push(g);fbSend()}else{const d=Object.assign({t:'gift'},g);d.from_id=NET.id;if(NET.host)netSendAll(d);else if(NET.hc&&NET.hc.open)try{NET.hc.send(d)}catch(e){}}}
+function recvGift(g){if(!g||typeof g!=='object'||g.to!==NET.id||typeof g.k!=='string'||save.giftKeys.includes(g.k))return;const c=CAR[g.car];if(!c)return;
+  save.giftKeys.push(g.k);if(save.giftKeys.length>80)save.giftKeys.splice(0,save.giftKeys.length-80);const from=String(g.from||'A driver').slice(0,16);
+  if(save.owned[g.car]){addMoneyRaw(c.price);toast('Gift from '+from,'You already had the '+c.brand+' '+c.model+', so you got '+fmt(c.price)+' instead')}
+  else{save.owned[g.car]=cleanCu(g.cu,c);toast('🎁 Gift from '+from,'You got a '+c.brand+' '+c.model+'! It is in your garage');refreshHomes()}
+  persist();chime();if(mode==='online')renderNetSoon()}
+function addMoneyRaw(v){save.money+=v}
 const NET_PRE='velocity-isles-fzforfein-world-',GH_URL='https://velichkovadim14-rgb.github.io/FzForFein/';
 const PEER_URLS=['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];
 function netLoad(cb,i=0){if(window.Peer)return cb();if(i>=PEER_URLS.length)return netFail('load');NET.st='Loading…';renderNetSoon();const sc=document.createElement('script');sc.src=PEER_URLS[i];
@@ -1604,6 +1619,7 @@ function netSendAll(d,except){for(const c of NET.conns.values())if(c!==except&&c
 function netRecv(d,c){if(!d||typeof d!=='object')return;c._last=performance.now();if(c===NET.hc)NET.hcLast=c._last;
   if(d.t==='full'&&!NET.host){netTry(NET.world+1);return}
   if(d.t==='bye'){netDrop(String(d.id));return}
+  if(d.t==='gift'){if(NET.host)netSendAll(d,c);recvGift(d);return}
   if(d.t==='s'){if(NET.host){d.id=c.peer;netSendAll(d,c)}if(d.id===NET.id)return;netState(d)}}
 function netState(d){const id=String(d.id);let p=NET.players.get(id);const fresh=!p;
   if(!p){p={id,n:'',car:'',cuS:'',m:null,tag:null,pm:null,x:+d.x||0,z:+d.z||0,y:+d.y||0,h:+d.h||0};NET.players.set(id,p)}
@@ -1646,10 +1662,19 @@ function renderNet(){const b=$('#netBody'),esc=s2=>String(s2).replace(/[<>&"]/g,
   b.innerHTML=`<div class="srow"><div class="lab"><b>${esc(NET.st)}</b><span>${NET.on?(L.length+1)+' drivers':''}</span></div>
     <p class="note">You're <b style="color:#7fd6ff">${esc(netName())}</b>${NET.mode!=='fb'&&NET.host?' · you are hosting this world (if you leave, someone else takes over)':''}</p>
     ${NET.on?`<div class="cars">${[`<button class="own">${esc(netName())}<small>you · ${CAR[save.current].brand} ${CAR[save.current].model}</small></button>`].concat(L.map(p=>`<button data-np="${esc(p.id)}">${esc(p.n)}<small>${CAR[p.car]?CAR[p.car].brand+' '+CAR[p.car].model:''} · ${Math.round(Math.hypot(p.x-P.x,p.z-P.z))} m away</small></button>`)).join('')}</div>
-    <p class="note">Tap a driver to fast travel next to them.</p>`:''}</div>
+    <p class="note">Tap a driver to teleport to them or give them a car.</p>`:''}</div>${netSelHtml(esc)}
     <div class="srow"><div class="opts"><button id="netOff">Leave online world</button></div></div>`;
   $('#netOff').onclick=()=>{netLeave();renderNet()};
-  $$('#netBody [data-np]').forEach(x=>x.onclick=()=>{const p=NET.players.get(x.dataset.np);if(!p)return;fade(()=>{respawn(p.x+8,p.z+8,'Teleported to '+p.n);setMode('drive')})})}
+  $$('#netBody [data-np]').forEach(x=>x.onclick=()=>{NET.sel=NET.sel===x.dataset.np?null:x.dataset.np;NET.giftArm=null;renderNet()});
+  const tp=$('#netTp');if(tp)tp.onclick=()=>{const p=NET.players.get(NET.sel);if(!p)return;fade(()=>{respawn(p.x+8,p.z+8,'Teleported to '+p.n);setMode('drive')})};
+  $$('#netBody [data-gift]').forEach(x=>x.onclick=()=>{const key=x.dataset.gift;if(NET.giftArm!==key){NET.giftArm=key;renderNet();return}NET.giftArm=null;const[kind,id]=key.split(':');sendGift(NET.sel,id,kind==='a');renderNet()})}
+function netSelHtml(esc){const p=NET.on&&NET.sel&&NET.players.get(NET.sel);if(!p)return'';const mine=Object.keys(save.owned),one=mine.length<2;
+  const btn=(kind,c)=>{const key=kind+':'+c.id,arm=NET.giftArm===key;return`<button data-gift="${key}" class="${arm?'own':''}">${c.brand} ${c.model}<small>${arm?'Tap again to give':kind==='a'?'free (admin)':'yours · leaves your garage'}</small></button>`};
+  return`<div class="srow"><div class="lab"><b>${esc(p.n)}</b><span>${Math.round(Math.hypot(p.x-P.x,p.z-P.z))} m away</span></div>
+    <div class="opts"><button id="netTp">Teleport to ${esc(p.n)}</button></div>
+    <div class="lab" style="margin-top:8px"><b>Give ${esc(p.n)} one of your cars</b></div>
+    ${one?'<p class="note">You only have one car, so you can\'t give it away.</p>':`<div class="cars">${mine.map(id=>btn('o',CAR[id])).join('')}</div><p class="note">The car goes to them with its paint and upgrades, and leaves your garage.</p>`}
+    ${admUnlocked?`<div class="lab" style="margin-top:8px"><b>Admin: give any car for free</b></div><div class="cars">${CARS.map(c=>btn('a',c)).join('')}</div>`:'<p class="note">Unlock the admin panel to give any car for free.</p>'}</div>`}
 
 /* ================= BIG MAP ================= */
 const bigc=$('#bigc'),bctx=bigc.getContext('2d');
@@ -1919,7 +1944,7 @@ function next(){if(si>=steps.length){$('#loadBar').style.width='100%';setTimeout
   $('#loadMsg').textContent=steps[si][0]+'…';$('#loadBar').style.width=(si/steps.length*100)+'%';
   setTimeout(()=>{try{steps[si][1]();si++;next()}catch(e){$('#loadMsg').textContent='Error: '+e.message;console.error(e)}},20)}
 next();
-window.__vi={raceTick,NET,netJoin,netLeave,startRace,endRace,get race(){return race},RACES,F,peds,toggleFoot,buyHouse,refreshHomes,HOUSES,get houseHere(){return houseHere},footStep,updatePeds,ME,spots,ramps,tow,get atGas(){return atGas},buildTouch,renderer,get settings(){return settings},applyGraphics,P,save,setMode,keys,physStep,collide,loadPlayerCar,respawn,get mode(){return mode},CARS,traffic,roads};
+window.__vi={sendGift,get admUnlocked(){return admUnlocked},set admUnlocked(v){admUnlocked=v},raceTick,NET,netJoin,netLeave,startRace,endRace,get race(){return race},RACES,F,peds,toggleFoot,buyHouse,refreshHomes,HOUSES,get houseHere(){return houseHere},footStep,updatePeds,ME,spots,ramps,tow,get atGas(){return atGas},buildTouch,renderer,get settings(){return settings},applyGraphics,P,save,setMode,keys,physStep,collide,loadPlayerCar,respawn,get mode(){return mode},CARS,traffic,roads};
 }
 </script>
 </body>
