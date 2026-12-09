@@ -6,7 +6,8 @@ An open-world 3D driving game that runs in the browser. Open `index.html` to pla
 
 - **Main menu** with a 3D showroom turntable
 - **35 cars** from 14 body styles (hot hatches, muscle, rally, trucks, SUVs, GTs, supercars and hypercars), all with fictional brands
-- **Dealership**: every car except the starter costs credits, from $12,000 up to $2.8 million
+- **Velo Motors dealership**: a real showroom on the map (green $). Drive there and press E to buy cars, from $12,000 up to $2.8 million. Trade in your current car when your garage is full
+- **Garage space**: you start with a 1-car Starter Shed. Every house you buy adds more garage spaces, and you can only own as many cars as you have spaces
 - **Earn money while driving**: distance (paid more the faster you go), drift, near-miss, speed and air skill chains, 9 speed traps, and 40 hidden cash boards
 - **One huge 4 km × 4 km island**: a coastal ring highway, mountain passes, a downtown grid, suburbs, forests and beaches
 - **Minimap and full island map** with click-to-fast-travel
@@ -14,6 +15,11 @@ An open-world 3D driving game that runs in the browser. Open `index.html` to pla
 - **Tuning presets**: Normal, Drift, Racing, Rally, Drag and Off-road setups, plus sliders for drivetrain, gearing, front/rear grip, steering angle, stability assist, downforce, tyre type and suspension
 - **Sell cars** in the garage for 60% of what you paid, plus half of what you spent on upgrades
 - **Houses for sale**: six homes from a $250K beach shack to a $100M cliffside mansion with a 3-car garage. Your other cars park in your garages and you start at your best house
+- **Crash damage**: big hits dent and darken your car, throw off debris and sparks, make it slower and pull to one side, and make it smoke. Repair at gas stations or your garage (can be turned off in Settings)
+- **Knock over lampposts**: hit one fast and it falls over, then comes back a few minutes later
+- **Tow truck**: run out of fuel and a tow truck drives to you and takes you to a gas station ($500)
+- **Jobs**: parcel delivery, taxi rides, fragile cargo and pizza rush, with timers, markers and pay
+- **Drift**: 5 drift parks with different layouts, 60-second Drift Trials with medals, and 4 drift runs (Touge, Peak Switchbacks, Coastal, Downtown)
 - **Get out and walk** (F): walk, jump and get back in your car
 - **People** walk around the island and town. Hit them and they tumble over and get back up, cartoon style with no blood
 - **Admin money multiplier**: multiply everything you earn by any number
