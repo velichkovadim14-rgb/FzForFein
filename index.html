@@ -1540,6 +1540,33 @@ $('#pQuit').onclick=()=>{endRace();setMode('drive')};
 
 /* ================= ONLINE WORLD ================= */
 const NET={on:false,want:false,peer:null,host:false,conns:new Map(),hc:null,players:new Map(),world:1,id:'',st:'Offline',err:'',tick:0,sendT:0};
+/* Firebase: paste your project's web config here (Firebase console → Project settings → Your apps → SDK setup and configuration → Config).
+   When it is filled in, the online world uses your Firebase Realtime Database instead of PeerJS. */
+const FB_CONFIG=null;
+const FB_SDK=['https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js','https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js'];
+const fbCfg=()=>window.__fbConfig||FB_CONFIG;
+function fbLoad(cb){if(window.firebase&&window.firebase.database)return cb();let i=0;const nx=()=>{if(i>=FB_SDK.length)return window.firebase&&window.firebase.database?cb():netFail('load');
+  const sc=document.createElement('script');sc.src=FB_SDK[i++];sc.onload=nx;sc.onerror=()=>netFail('load');document.head.appendChild(sc)};nx()}
+function fbJoin(){if(!NET.want)return;netClean();NET.mode='fb';NET.st='Connecting…';renderNetSoon();let db;
+  try{const fb=window.firebase;NET.fbApp=NET.fbApp||(fb.apps.length?fb.app():fb.initializeApp(fbCfg()));db=NET.fbApp.database();if(window.__fbEmu&&!NET.fbEmu){db.useEmulator(window.__fbEmu[0],window.__fbEmu[1]);NET.fbEmu=1}}
+  catch(e){console.error(e);netFail('config');return}
+  NET.db=db;NET.id=NET.id&&NET.id[0]==='f'?NET.id:'f'+Math.random().toString(36).slice(2,10);
+  const base=db.ref('worlds/w1');NET.fbBase=base;NET.fbMe=base.child('players/'+NET.id);NET.fbLook=base.child('looks/'+NET.id);NET.looks=new Map();NET.lookS='';
+  const to=setTimeout(()=>{if(NET.mode==='fb'&&!NET.on&&NET.want)netFail('timeout')},15000);
+  NET.fbConn=db.ref('.info/connected');NET.fbConn.on('value',sn=>{if(NET.mode!=='fb'||!NET.want)return;
+    if(sn.val()){clearTimeout(to);NET.fbMe.onDisconnect().remove();NET.fbLook.onDisconnect().remove();NET.lookS='';const was=NET.on;NET.on=true;NET.st='Online · Firebase world';renderNetSoon();if(!was)toast('Online!','You joined the online world')}
+    else if(NET.on){NET.st='Reconnecting…';renderNetSoon()}});
+  const onLook=sn=>{if(sn.key===NET.id)return;const v=sn.val();if(!v||typeof v!=='object')return;NET.looks.set(sn.key,v);const p=NET.players.get(sn.key);if(p&&p.lastD)netState(Object.assign({},p.lastD,{n:v.n,c:v.c,cu:v.cu}))};
+  base.child('looks').on('child_added',onLook,()=>{});base.child('looks').on('child_changed',onLook,()=>{});
+  const onP=sn=>{if(sn.key===NET.id)return;const v=sn.val();if(!v||typeof v!=='object')return;const L=NET.looks.get(sn.key)||{};const d=Object.assign({},v,{id:sn.key,n:L.n,c:L.c,cu:L.cu});
+    netState(d);const p=NET.players.get(sn.key);if(p)p.lastD=d};
+  base.child('players').on('child_added',onP,e=>{console.error(e);if(!NET.on)netFail('rules')});base.child('players').on('child_changed',onP,()=>{});
+  base.child('players').on('child_removed',sn=>netDrop(sn.key),()=>{})}
+function fbClean(){if(!NET.fbBase)return;try{NET.fbBase.child('players').off();NET.fbBase.child('looks').off();NET.fbConn&&NET.fbConn.off();NET.fbMe.onDisconnect().cancel();NET.fbLook.onDisconnect().cancel();NET.fbMe.remove();NET.fbLook.remove()}catch(e){}NET.fbBase=null}
+function fbSend(){const cu=save.owned[save.current],look={n:netName(),c:save.current,cu:{paint:cu.paint,finish:cu.finish,rim:cu.rim,rimColor:cu.rimColor,caliper:cu.caliper,spoiler:cu.spoiler,kit:cu.kit,height:cu.height,tint:cu.tint,glow:cu.glow}},ls=JSON.stringify(look);
+  if(ls!==NET.lookS){NET.lookS=ls;NET.fbLook.set(look).catch(()=>{})}
+  NET.fbMe.set({t:Date.now(),x:+P.x.toFixed(2),z:+P.z.toFixed(2),y:+P.y.toFixed(2),h:+P.h.toFixed(3),vx:+P.vx.toFixed(2),vz:+P.vz.toFixed(2),p:+P.pitch.toFixed(3),r:+P.roll.toFixed(3),
+    f:F.on?[+F.x.toFixed(2),+F.y.toFixed(2),+F.z.toFixed(2),+F.h.toFixed(2),+F.v.toFixed(2),F.down>0?1:0]:0}).catch(e=>{if(!NET.err){NET.err='rules';toast('Online problem','Firebase refused the update. Check the database rules')}})}
 const NET_PRE='velocity-isles-fzforfein-world-',GH_URL='https://velichkovadim14-rgb.github.io/FzForFein/';
 const PEER_URLS=['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];
 function netLoad(cb,i=0){if(window.Peer)return cb();if(i>=PEER_URLS.length)return netFail('load');NET.st='Loading…';renderNetSoon();const sc=document.createElement('script');sc.src=PEER_URLS[i];
@@ -1548,12 +1575,13 @@ const onGH=/github\.io$/i.test(location.hostname),inClaude=/claude|anthropic/i.t
 const NET_WHY={load:"couldn't download the online library. An ad blocker or a school/work filter may be blocking unpkg.com and cdn.jsdelivr.net",
   webrtc:"this browser has online connections (WebRTC) turned off",timeout:"the free online server (0.peerjs.com) didn't answer. It may be busy or blocked on this network",
   network:"couldn't reach the free online server (0.peerjs.com). It may be busy or blocked on this network",'server-error':"the free online server (0.peerjs.com) had a problem. Try again in a minute",
+  config:'the Firebase settings in the game are wrong',rules:'Firebase refused access. The Realtime Database rules need to allow the worlds path',
   'socket-error':"the connection to the online server (0.peerjs.com) broke. Try again",'socket-closed':"the connection to the online server (0.peerjs.com) closed. Try again",full:'all online worlds are full right now'};
 function netOpts(){return Object.assign({debug:0},window.__netOpts||{})}
 function netName(){return(save.netName||'Driver').slice(0,16)}
-function netJoin(){NET.want=true;NET.err='';NET.retry=0;save.netAuto=true;persist();netLoad(()=>netTry(1))}
+function netJoin(){NET.want=true;NET.err='';NET.retry=0;save.netAuto=true;persist();if(fbCfg())fbLoad(fbJoin);else{NET.mode='peer';netLoad(()=>netTry(1))}}
 function netLeave(){NET.want=false;save.netAuto=false;persist();netClean();NET.st='Offline';renderNetSoon();toast('Offline','You left the online world')}
-function netClean(){for(const c of NET.conns.values())try{c.close()}catch(e){}NET.conns.clear();if(NET.hc)try{NET.hc.close()}catch(e){}NET.hc=null;if(NET.peer)try{NET.peer.destroy()}catch(e){}NET.peer=null;NET.on=false;NET.host=false;
+function netClean(){fbClean();for(const c of NET.conns.values())try{c.close()}catch(e){}NET.conns.clear();if(NET.hc)try{NET.hc.close()}catch(e){}NET.hc=null;if(NET.peer)try{NET.peer.destroy()}catch(e){}NET.peer=null;NET.on=false;NET.host=false;
   for(const p of NET.players.values())netDrop(p.id,true);}
 function netTry(w){if(!NET.want)return;netClean();if(w>6){netFail('full');return}NET.world=w;NET.st='Connecting to world '+w+'…';renderNetSoon();let pr;
   try{pr=new Peer(undefined,netOpts())}catch(e){netFail('webrtc');return}NET.peer=pr;
@@ -1589,14 +1617,15 @@ function netTag(p){const c=document.createElement('canvas');c.width=256;c.height
   p.tag=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false}));p.tag.scale.set(3.6,.9,1);p.tag.position.y=2.9;if(p.m)p.m.root.add(p.tag)}
 function netDrop(id,silent){const p=NET.players.get(id);if(!p)return;if(p.m){scene.remove(p.m.root);disposeObj(p.m.root)}if(p.pm)scene.remove(p.pm.root);NET.players.delete(id);if(!silent)toast('Driver left',p.n+' left the island')}
 function netTick(dt){if(!NET.on)return;NET.sendT+=dt;
-  if(NET.sendT>=.1){NET.sendT=0;NET.tick++;const d={t:'s',id:NET.id,n:netName(),c:save.current,x:+P.x.toFixed(2),z:+P.z.toFixed(2),y:+P.y.toFixed(2),h:+P.h.toFixed(3),vx:+P.vx.toFixed(2),vz:+P.vz.toFixed(2),p:+P.pitch.toFixed(3),r:+P.roll.toFixed(3),
+  if(NET.mode==='fb'){if(NET.sendT>=.16){NET.sendT=0;fbSend()}}
+  else if(NET.sendT>=.1){NET.sendT=0;NET.tick++;const d={t:'s',id:NET.id,n:netName(),c:save.current,x:+P.x.toFixed(2),z:+P.z.toFixed(2),y:+P.y.toFixed(2),h:+P.h.toFixed(3),vx:+P.vx.toFixed(2),vz:+P.vz.toFixed(2),p:+P.pitch.toFixed(3),r:+P.roll.toFixed(3),
       f:F.on?[+F.x.toFixed(2),+F.y.toFixed(2),+F.z.toFixed(2),+F.h.toFixed(2),+F.v.toFixed(2),F.down>0?1:0]:0};
     if(NET.tick%15===1){const cu=save.owned[save.current];d.cu={paint:cu.paint,finish:cu.finish,rim:cu.rim,rimColor:cu.rimColor,caliper:cu.caliper,spoiler:cu.spoiler,kit:cu.kit,height:cu.height,tint:cu.tint,glow:cu.glow}}
     if(NET.host)netSendAll(d);else if(NET.hc&&NET.hc.open)try{NET.hc.send(d)}catch(e){}}
   const now=performance.now();
-  if(!NET.host&&NET.hc&&now-NET.hcLast>5000){NET.hc=null;netLost();return}
-  if(NET.host)for(const[id,c]of[...NET.conns]){if(now-(c._last||now)>8000){NET.conns.delete(id);try{c.close()}catch(e){}netDrop(id);netSendAll({t:'bye',id})}}
-  for(const p of [...NET.players.values()]){if(now-p.rcv>8000){netDrop(p.id);continue}if(!p.m)continue;const age=Math.min(.5,(now-p.rcv)/1000),k=Math.min(1,dt*8);
+  if(NET.mode!=='fb'&&!NET.host&&NET.hc&&now-NET.hcLast>5000){NET.hc=null;netLost();return}
+  if(NET.mode!=='fb'&&NET.host)for(const[id,c]of[...NET.conns]){if(now-(c._last||now)>8000){NET.conns.delete(id);try{c.close()}catch(e){}netDrop(id);netSendAll({t:'bye',id})}}
+  for(const p of [...NET.players.values()]){if(now-p.rcv>(NET.mode==='fb'?20000:8000)){netDrop(p.id);continue}if(!p.m)continue;const age=Math.min(.5,(now-p.rcv)/1000),k=Math.min(1,dt*8);
     p.x=lerp(p.x,p.tx+p.vx*age,k);p.z=lerp(p.z,p.tz+p.vz*age,k);p.y=lerp(p.y,p.ty,k);let dh=p.th-p.h;dh=Math.atan2(Math.sin(dh),Math.cos(dh));p.h+=dh*k;
     if(Math.hypot(p.tx-p.x,p.tz-p.z)>60){p.x=p.tx;p.z=p.tz;p.y=p.ty;p.h=p.th}
     p.m.root.position.set(p.x,p.y,p.z);p.m.root.rotation.set(-p.pt,p.h,p.rl,'YXZ');const sp=Math.hypot(p.vx,p.vz);for(const w of p.m.wheels)w.spin.rotation.x+=sp/p.m.R*dt;
@@ -1610,11 +1639,11 @@ function renderNet(){const b=$('#netBody'),esc=s2=>String(s2).replace(/[<>&"]/g,
       :`<p class="err note">Couldn't connect: ${esc(NET_WHY[NET.err]||NET.err)}. Press Go online to try again, or try another network (for example mobile data).</p>`):''}
     <p class="note">You're playing at: ${esc(location.hostname||'a file on this device')}${inClaude?' (Claude preview: online is blocked here)':onGH?' (GitHub website: online works here)':''}</p>
     <p class="note">Everyone who presses Go online joins the same island and sees each other's cars, names and paint jobs live. Up to 16 drivers share a world; when it's full you go to the next one. You keep your own money and cars.</p>
-    <p class="note">Online works on the GitHub website version of the game (${GH_URL}), not inside the Claude preview.</p></div>`;
+    <p class="note">Online works on the GitHub website version of the game (${GH_URL}), not inside the Claude preview.${fbCfg()?' Online runs on Firebase.':''}</p></div>`;
     const go=()=>{const v=$('#netNm').value.trim();save.netName=v||('Driver'+Math.floor(100+Math.random()*900));persist();netJoin()};$('#netGo').onclick=go;$('#netNm').onkeydown=e=>{if(e.key==='Enter')go()};return}
   const L=[...NET.players.values()];
   b.innerHTML=`<div class="srow"><div class="lab"><b>${esc(NET.st)}</b><span>${NET.on?(L.length+1)+' drivers':''}</span></div>
-    <p class="note">You're <b style="color:#7fd6ff">${esc(netName())}</b>${NET.host?' · you are hosting this world (if you leave, someone else takes over)':''}</p>
+    <p class="note">You're <b style="color:#7fd6ff">${esc(netName())}</b>${NET.mode!=='fb'&&NET.host?' · you are hosting this world (if you leave, someone else takes over)':''}</p>
     ${NET.on?`<div class="cars">${[`<button class="own">${esc(netName())}<small>you · ${CAR[save.current].brand} ${CAR[save.current].model}</small></button>`].concat(L.map(p=>`<button data-np="${esc(p.id)}">${esc(p.n)}<small>${CAR[p.car]?CAR[p.car].brand+' '+CAR[p.car].model:''} · ${Math.round(Math.hypot(p.x-P.x,p.z-P.z))} m away</small></button>`)).join('')}</div>
     <p class="note">Tap a driver to fast travel next to them.</p>`:''}</div>
     <div class="srow"><div class="opts"><button id="netOff">Leave online world</button></div></div>`;
