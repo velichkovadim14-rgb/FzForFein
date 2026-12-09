@@ -2,6 +2,8 @@
 
 An open-world 3D driving game that runs in the browser. Open `index.html` to play. It needs an internet connection to load Three.js from a CDN.
 
+**Play online:** https://velichkovadim14-rgb.github.io/FzForFein/ (turn on GitHub Pages: Settings → Pages → main → Save)
+
 - **Main menu** with a 3D showroom turntable
 - **35 cars** from 14 body styles (hot hatches, muscle, rally, trucks, SUVs, GTs, supercars and hypercars), all with fictional brands
 - **Dealership**: every car except the starter costs credits, from $12,000 up to $2.8 million

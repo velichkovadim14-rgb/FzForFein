@@ -1541,28 +1541,36 @@ $('#pQuit').onclick=()=>{endRace();setMode('drive')};
 /* ================= ONLINE WORLD ================= */
 const NET={on:false,want:false,peer:null,host:false,conns:new Map(),hc:null,players:new Map(),world:1,id:'',st:'Offline',err:'',tick:0,sendT:0};
 const NET_PRE='velocity-isles-fzforfein-world-',GH_URL='https://velichkovadim14-rgb.github.io/FzForFein/';
-function netLoad(cb){if(window.Peer)return cb();NET.st='Loading…';renderNetSoon();const sc=document.createElement('script');sc.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
-  sc.onload=()=>window.Peer?cb():netFail('load');sc.onerror=()=>netFail('load');document.head.appendChild(sc)}
+const PEER_URLS=['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];
+function netLoad(cb,i=0){if(window.Peer)return cb();if(i>=PEER_URLS.length)return netFail('load');NET.st='Loading…';renderNetSoon();const sc=document.createElement('script');sc.src=PEER_URLS[i];
+  sc.onload=()=>window.Peer?cb():netLoad(cb,i+1);sc.onerror=()=>netLoad(cb,i+1);document.head.appendChild(sc)}
+const onGH=/github\.io$/i.test(location.hostname),inClaude=/claude|anthropic/i.test(location.hostname)||(()=>{try{return window.top!==window.self}catch(e){return true}})()&&!onGH;
+const NET_WHY={load:"couldn't download the online library. An ad blocker or a school/work filter may be blocking unpkg.com and cdn.jsdelivr.net",
+  webrtc:"this browser has online connections (WebRTC) turned off",timeout:"the free online server (0.peerjs.com) didn't answer. It may be busy or blocked on this network",
+  network:"couldn't reach the free online server (0.peerjs.com). It may be busy or blocked on this network",'server-error':"the free online server (0.peerjs.com) had a problem. Try again in a minute",
+  'socket-error':"the connection to the online server (0.peerjs.com) broke. Try again",'socket-closed':"the connection to the online server (0.peerjs.com) closed. Try again",full:'all online worlds are full right now'};
 function netOpts(){return Object.assign({debug:0},window.__netOpts||{})}
 function netName(){return(save.netName||'Driver').slice(0,16)}
-function netJoin(){NET.want=true;NET.err='';save.netAuto=true;persist();netLoad(()=>netTry(1))}
+function netJoin(){NET.want=true;NET.err='';NET.retry=0;save.netAuto=true;persist();netLoad(()=>netTry(1))}
 function netLeave(){NET.want=false;save.netAuto=false;persist();netClean();NET.st='Offline';renderNetSoon();toast('Offline','You left the online world')}
 function netClean(){for(const c of NET.conns.values())try{c.close()}catch(e){}NET.conns.clear();if(NET.hc)try{NET.hc.close()}catch(e){}NET.hc=null;if(NET.peer)try{NET.peer.destroy()}catch(e){}NET.peer=null;NET.on=false;NET.host=false;
   for(const p of NET.players.values())netDrop(p.id,true);}
 function netTry(w){if(!NET.want)return;netClean();if(w>6){netFail('full');return}NET.world=w;NET.st='Connecting to world '+w+'…';renderNetSoon();let pr;
   try{pr=new Peer(undefined,netOpts())}catch(e){netFail('webrtc');return}NET.peer=pr;
-  pr.on('open',()=>{if(NET.peer!==pr)return;NET.id=pr.id;const c=pr.connect(NET_PRE+w,{reliable:true});let ok=false;const to=setTimeout(()=>{if(!ok&&NET.peer===pr)netHost(w)},7000);
+  const sto=setTimeout(()=>{if(NET.peer===pr&&!pr.open)netSoft('timeout',w)},12000);
+  pr.on('open',()=>{clearTimeout(sto);if(NET.peer!==pr)return;NET.retry=0;NET.id=pr.id;const c=pr.connect(NET_PRE+w,{reliable:true});let ok=false;const to=setTimeout(()=>{if(!ok&&NET.peer===pr)netHost(w)},7000);
     c.on('open',()=>{ok=true;clearTimeout(to);if(NET.peer!==pr)return;NET.hc=c;NET.hcLast=performance.now();NET.on=true;NET.host=false;NET.st='Online · world '+w;renderNetSoon();toast('Online!','You joined the online world')});
     c.on('data',d=>netRecv(d,c));c.on('close',()=>{if(NET.hc===c)netLost()});c.on('error',()=>{})});
-  pr.on('error',e=>{if(NET.peer!==pr)return;if(e.type==='peer-unavailable')netHost(w);else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'||e.type==='socket-closed'){if(!NET.on)netFail(e.type);else netLost()}else if(e.type==='browser-incompatible')netFail('webrtc');})}
+  pr.on('error',e=>{if(NET.peer!==pr)return;if(e.type==='peer-unavailable')netHost(w);else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'||e.type==='socket-closed'){clearTimeout(sto);if(!NET.on)netSoft(e.type,w);else netLost()}else if(e.type==='browser-incompatible')netFail('webrtc');})}
+function netSoft(why,w){if(!NET.want)return;NET.retry=(NET.retry||0)+1;if(NET.retry>3){netFail(why);return}netClean();NET.st='Retrying ('+NET.retry+'/3)…';renderNetSoon();setTimeout(()=>netTry(w),1500*NET.retry)}
 function netHost(w){if(!NET.want)return;netClean();NET.world=w;let pr;try{pr=new Peer(NET_PRE+w,netOpts())}catch(e){netFail('webrtc');return}NET.peer=pr;
   pr.on('open',()=>{if(NET.peer!==pr)return;NET.id=pr.id;NET.on=true;NET.host=true;NET.st='Online · world '+w;renderNetSoon();toast('Online!','You joined the online world')});
   pr.on('connection',c=>{c.on('open',()=>{if(NET.conns.size>=15){c.send({t:'full'});setTimeout(()=>c.close(),400);return}c._last=performance.now();NET.conns.set(c.peer,c)});c.on('data',d=>netRecv(d,c));
     c.on('close',()=>{NET.conns.delete(c.peer);netDrop(c.peer);netSendAll({t:'bye',id:c.peer})});c.on('error',()=>{})});
   pr.on('disconnected',()=>{try{pr.reconnect()}catch(e){}});
-  pr.on('error',e=>{if(NET.peer!==pr)return;if(e.type==='unavailable-id')setTimeout(()=>netTry(w),400+Math.random()*1600);else if(e.type!=='peer-unavailable'){if(!NET.on)netFail(e.type)}})}
+  pr.on('error',e=>{if(NET.peer!==pr)return;if(e.type==='unavailable-id')setTimeout(()=>netTry(w),400+Math.random()*1600);else if(e.type==='browser-incompatible')netFail('webrtc');else if(e.type!=='peer-unavailable'){if(!NET.on)netSoft(e.type,w)}})}
 function netLost(){if(!NET.want)return;NET.on=false;for(const p of NET.players.values())netDrop(p.id,true);NET.st='Reconnecting…';renderNetSoon();setTimeout(()=>netTry(1),300+Math.random()*2200)}
-function netFail(why){NET.want=false;netClean();NET.st='Offline';NET.err=why;renderNetSoon();toast('Could not go online','Open the GitHub website version of the game to play online')}
+function netFail(why){NET.want=false;netClean();NET.st='Offline';NET.err=why;renderNetSoon();toast('Could not go online',inClaude?'Open the GitHub website version of the game to play online':(NET_WHY[why]||why))}
 function netSendAll(d,except){for(const c of NET.conns.values())if(c!==except&&c.open)try{c.send(d)}catch(e){}}
 function netRecv(d,c){if(!d||typeof d!=='object')return;c._last=performance.now();if(c===NET.hc)NET.hcLast=c._last;
   if(d.t==='full'&&!NET.host){netTry(NET.world+1);return}
@@ -1598,7 +1606,9 @@ let netRT=0;function renderNetSoon(){clearTimeout(netRT);netRT=setTimeout(()=>{i
 function renderNet(){const b=$('#netBody'),esc=s2=>String(s2).replace(/[<>&"]/g,'');
   if(!NET.on&&!NET.want){b.innerHTML=`<div class="srow"><div class="lab"><b>Your driver name</b></div><input type="text" id="netNm" maxlength="16" placeholder="Pick a name" value="${esc(save.netName||'')}"></div>
     <div class="srow"><button class="btn big" id="netGo" style="margin:0"><span>Go online</span></button>
-    ${NET.err?`<p class="err note">Couldn't connect (${esc(NET.err)}). Online play doesn't work inside the Claude preview. Open the game from your GitHub website instead:<br><a href="${GH_URL}" target="_blank" rel="noopener" style="color:#7fd6ff">${GH_URL}</a></p>`:''}
+    ${NET.err?(inClaude?`<p class="err note">Couldn't connect. Online play doesn't work inside the Claude preview. Open the game from your GitHub website instead:<br><a href="${GH_URL}" target="_blank" rel="noopener" style="color:#7fd6ff">${GH_URL}</a></p>`
+      :`<p class="err note">Couldn't connect: ${esc(NET_WHY[NET.err]||NET.err)}. Press Go online to try again, or try another network (for example mobile data).</p>`):''}
+    <p class="note">You're playing at: ${esc(location.hostname||'a file on this device')}${inClaude?' (Claude preview: online is blocked here)':onGH?' (GitHub website: online works here)':''}</p>
     <p class="note">Everyone who presses Go online joins the same island and sees each other's cars, names and paint jobs live. Up to 16 drivers share a world; when it's full you go to the next one. You keep your own money and cars.</p>
     <p class="note">Online works on the GitHub website version of the game (${GH_URL}), not inside the Claude preview.</p></div>`;
     const go=()=>{const v=$('#netNm').value.trim();save.netName=v||('Driver'+Math.floor(100+Math.random()*900));persist();netJoin()};$('#netGo').onclick=go;$('#netNm').onkeydown=e=>{if(e.key==='Enter')go()};return}
