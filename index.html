@@ -1542,7 +1542,8 @@ $('#pQuit').onclick=()=>{endRace();setMode('drive')};
 const NET={on:false,want:false,peer:null,host:false,conns:new Map(),hc:null,players:new Map(),world:1,id:'',st:'Offline',err:'',tick:0,sendT:0};
 /* Firebase: paste your project's web config here (Firebase console → Project settings → Your apps → SDK setup and configuration → Config).
    When it is filled in, the online world uses your Firebase Realtime Database instead of PeerJS. */
-const FB_CONFIG=null;
+const FB_CONFIG={apiKey:"AIzaSyAoArH_fl_IB6_jyKGrTy3Ke4QCLb8rVz0",authDomain:"velocity-isles.firebaseapp.com",databaseURL:"https://velocity-isles-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId:"velocity-isles",storageBucket:"velocity-isles.firebasestorage.app",messagingSenderId:"276769633147",appId:"1:276769633147:web:8e229615d556139513c3de"};
 const FB_SDK=['https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js','https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js'];
 const fbCfg=()=>window.__fbConfig||FB_CONFIG;
 function fbLoad(cb){if(window.firebase&&window.firebase.database)return cb();let i=0;const nx=()=>{if(i>=FB_SDK.length)return window.firebase&&window.firebase.database?cb():netFail('load');
