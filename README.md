@@ -7,6 +7,7 @@ An open-world 3D driving game that runs in the browser. Open `index.html` to pla
 - **Main menu** with a 3D showroom turntable
 - **35 cars** from 14 body styles (hot hatches, muscle, rally, trucks, SUVs, GTs, supercars and hypercars), all with fictional brands
 - **Velo Motors dealership**: a real showroom on the map (green $). Drive there and press E to buy cars, from $12,000 up to $2.8 million. Trade in your current car when your garage is full
+- **Garages for sale**: 5 garages around the island (blue P on the map), from a 2-car City Lock-up ($75K) to a 10-car Collector's Warehouse ($8M). Your cars park inside them
 - **Garage space**: you start with a 1-car Starter Shed. Every house you buy adds more garage spaces, and you can only own as many cars as you have spaces
 - **Earn money while driving**: distance (paid more the faster you go), drift, near-miss, speed and air skill chains, 9 speed traps, and 40 hidden cash boards
 - **One huge 4 km × 4 km island**: a coastal ring highway, mountain passes, a downtown grid, suburbs, forests and beaches
